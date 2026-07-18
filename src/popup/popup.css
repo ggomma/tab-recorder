@@ -1,0 +1,476 @@
+/* Tab Recorder popup — light hardware-recorder look.
+   Warm-gray body, white panels, red is reserved for REC.
+   The one dark element is the LCD window that appears while recording. */
+
+:root {
+  color-scheme: light;
+  --bg: #efeeea;
+  --panel: #ffffff;
+  --panel-2: #f4f3ef;
+  --line: #ddd9d0;
+  --ink: #211e19;
+  --dim: #6e675c;
+  --faint: #9b9488;
+  --rec: #e03e43;
+  --rec-deep: #c93338;
+  --amber: #9a6b00;
+  --green: #2e7d4f;
+  --lcd: #1e1b16;
+  --lcd-ink: #f2ede2;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+}
+body {
+  width: 322px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.deck {
+  padding: 14px 14px 12px;
+}
+
+/* ── Header ── */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.2px;
+}
+/* Tally lamp — off while idle, lit red while recording */
+.tally {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+  border: 1px solid #cfcabf;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+body.is-recording .tally {
+  background: var(--rec);
+  border-color: var(--rec);
+  box-shadow: 0 0 8px 1px rgba(224, 62, 67, 0.45);
+}
+.link {
+  background: none;
+  border: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+.link:hover {
+  color: var(--ink);
+  background: var(--panel-2);
+}
+
+/* ── Recording target ── */
+.target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--dim);
+  padding: 8px 11px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-bottom: 10px;
+  min-width: 0;
+  box-shadow: 0 1px 2px rgba(33, 30, 25, 0.05);
+}
+.target-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+}
+.target.ok .target-mark {
+  background: rgba(46, 125, 79, 0.12);
+  color: var(--green);
+}
+.target.warn .target-mark {
+  background: rgba(154, 107, 0, 0.12);
+  color: var(--amber);
+}
+.target.warn {
+  color: var(--amber);
+}
+.target-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Settings panel: one module, hairlines between rows ── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(33, 30, 25, 0.05);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 46px;
+}
+.row + .row {
+  border-top: 1px solid #eceae4;
+}
+.lbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lbl small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.seg {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-btn {
+  border: none;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(33, 30, 25, 0.14);
+}
+
+.switch {
+  cursor: pointer;
+  user-select: none;
+}
+.switch input {
+  display: none;
+}
+.switch .track {
+  flex: none;
+  width: 36px;
+  height: 21px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  position: relative;
+  transition: background 0.15s, border-color 0.15s;
+}
+.switch .thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(33, 30, 25, 0.18);
+  transition: transform 0.15s, background 0.15s;
+}
+.switch input:checked + .track {
+  background: var(--green);
+  border-color: var(--green);
+}
+.switch input:checked + .track .thumb {
+  transform: translateX(15px);
+  border-color: transparent;
+}
+
+select {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── REC key: the only red on this screen ── */
+.rec-key {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: none;
+  border-radius: 11px;
+  padding: 13px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(var(--rec), var(--rec-deep));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(224, 62, 67, 0.35);
+}
+.rec-key:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.rec-key:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+.rec-key:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.key-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+}
+
+.hint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+}
+kbd {
+  font-family: var(--mono);
+  font-size: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 4px;
+  color: var(--dim);
+}
+
+/* ── Recording ── */
+#recording {
+  text-align: center;
+  padding-top: 2px;
+}
+.onair {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--rec);
+  background: rgba(224, 62, 67, 0.08);
+  border: 1px solid rgba(224, 62, 67, 0.3);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+.onair-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rec);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+body.is-paused .onair {
+  color: var(--amber);
+  background: rgba(154, 107, 0, 0.08);
+  border-color: rgba(154, 107, 0, 0.3);
+}
+body.is-paused .onair-dot {
+  background: var(--amber);
+  animation: none;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The LCD window — the one dark element on the light deck */
+.lcd {
+  margin: 10px 0 8px;
+  padding: 14px 14px 12px;
+  background: var(--lcd);
+  border-radius: 12px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.timecode {
+  font-family: var(--mono);
+  font-size: 42px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--lcd-ink);
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+/* Paused = the deck stopped, so the timecode blinks */
+body.is-paused .timecode {
+  animation: blink 1.1s steps(1) infinite;
+  color: #b0a893;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Level meter — the actual recorded signal, inside the LCD */
+.meter {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  height: 12px;
+  align-items: flex-end;
+}
+.meter i {
+  width: 9px;
+  height: 100%;
+  border-radius: 2px;
+  background: #38332a;
+  transition: background 0.12s;
+}
+.meter i.on {
+  background: #5fbf82;
+}
+.meter i:nth-child(n + 12).on {
+  background: #e0a93e;
+}
+.meter i:nth-child(n + 15).on {
+  background: #e5484d;
+}
+.silence {
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: var(--amber);
+}
+
+.rec-title {
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 12px;
+}
+
+.recactions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 8px;
+}
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.quiet {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(33, 30, 25, 0.05);
+}
+.btn.quiet:hover {
+  background: var(--panel-2);
+}
+.btn.stop {
+  background: var(--ink);
+  color: #fff;
+}
+.btn.stop:hover {
+  filter: brightness(1.15);
+}
+
+/* ── Messages / footer ── */
+.msg {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 9px 11px;
+  border-radius: 9px;
+  margin-top: 10px;
+}
+.msg.error {
+  background: rgba(224, 62, 67, 0.08);
+  border: 1px solid rgba(224, 62, 67, 0.3);
+  color: #a3282d;
+}
+.msg.info {
+  background: rgba(154, 107, 0, 0.08);
+  border: 1px solid rgba(154, 107, 0, 0.3);
+  color: var(--amber);
+}
+
+.foot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--faint);
+  text-align: center;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .onair-dot,
+  body.is-paused .timecode {
+    animation: none;
+  }
+}

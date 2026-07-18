@@ -1,0 +1,6 @@
+# 빌드 산출물 — zip은 STORE.md의 명령으로, 스토어 이미지는 스크립트로 재생성 가능
+dist/
+
+# 로컬 도구 임시 파일
+.playwright-mcp/
+.DS_Store

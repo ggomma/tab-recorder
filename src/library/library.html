@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="library.css" />
+    <title>Library — Tab Recorder</title>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <span class="tally"></span>
+          Tab Recorder <span class="sub">Library</span>
+        </div>
+        <div class="top-tools">
+          <input id="search" class="search" type="search" placeholder="Search recordings" />
+          <div class="usage" id="usage"></div>
+        </div>
+      </header>
+
+      <div class="controls">
+        <div class="filters" id="filters">
+          <button class="chip active" data-filter="all" type="button">All</button>
+          <button class="chip" data-filter="video" type="button">Screen</button>
+          <button class="chip" data-filter="audio" type="button">Audio</button>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="bulkbar" id="bulkbar" hidden>
+        <label class="selall"><input type="checkbox" id="selectAll" /> Select all</label>
+        <span class="selcount" id="selCount">0 selected</span>
+        <div class="bulk-actions">
+          <button class="abtn" id="bulkDownload" type="button" disabled>Download</button>
+          <button class="abtn del" id="bulkDelete" type="button" disabled>Delete</button>
+        </div>
+      </div>
+
+      <div id="groups"></div>
+
+      <div id="empty" class="empty" hidden>
+        <div class="empty-deck">
+          <span class="empty-dot"></span>
+          <span class="empty-tc">00:00</span>
+        </div>
+        <h2>Make your first recording</h2>
+        <ol class="empty-steps">
+          <li>Open the tab you want to record — a Google Meet call, for example</li>
+          <li>Click the Tab Recorder icon next to the address bar</li>
+          <li><b>Start recording</b> — finished recordings land here</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Playback modal -->
+    <div id="modal" class="modal" hidden>
+      <div class="modal-bg" data-close></div>
+      <div class="modal-card">
+        <div class="modal-head">
+          <div class="modal-titles">
+            <span id="modalTitle" class="modal-title"></span>
+            <span id="modalMeta" class="modal-meta"></span>
+          </div>
+          <div class="modal-tools">
+            <div class="speed" id="speed" title="Playback speed">
+              <button data-rate="1" class="active" type="button">1×</button>
+              <button data-rate="1.5" type="button">1.5×</button>
+              <button data-rate="2" type="button">2×</button>
+            </div>
+            <button class="abtn" id="modalDownload" type="button">Download</button>
+            <button class="icon-btn" data-close type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div id="player" class="player"></div>
+      </div>
+    </div>
+
+    <script type="module" src="library.js"></script>
+  </body>
+</html>

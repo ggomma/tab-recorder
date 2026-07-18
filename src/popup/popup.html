@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>Tab Recorder</title>
+  </head>
+  <body>
+    <main class="deck">
+      <header class="head">
+        <div class="brand">
+          <span class="tally" id="tally"></span>
+          <span class="name">Tab Recorder</span>
+        </div>
+        <button id="openLibrary" class="link" type="button">Library</button>
+      </header>
+
+      <!-- Setup (before recording) -->
+      <section id="setup">
+        <div id="tabInfo" class="target">
+          <span class="target-mark" id="targetMark"></span>
+          <span class="target-text" id="targetText"></span>
+        </div>
+
+        <div class="panel">
+          <div class="row">
+            <span class="lbl">Record</span>
+            <div class="seg" id="modeSeg">
+              <button class="seg-btn active" data-mode="video" type="button">Screen + audio</button>
+              <button class="seg-btn" data-mode="audio" type="button">Audio only</button>
+            </div>
+          </div>
+          <label class="row switch" for="micToggle">
+            <span class="lbl">My microphone
+              <small id="micNote" hidden>You'll be asked for permission once</small>
+            </span>
+            <input type="checkbox" id="micToggle" checked />
+            <span class="track"><span class="thumb"></span></span>
+          </label>
+          <div class="row" id="qualityRow">
+            <span class="lbl">Quality</span>
+            <select id="quality">
+              <option value="high">High · 1080p</option>
+              <option value="medium" selected>Standard · 720p</option>
+              <option value="low">Compact · 720p</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="startBtn" class="rec-key" type="button">
+          <span class="key-dot"></span>Start recording
+        </button>
+        <p class="hint"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> starts and stops from anywhere</p>
+      </section>
+
+      <!-- Recording -->
+      <section id="recording" hidden>
+        <div class="onair">
+          <span class="onair-dot"></span>
+          <span id="recKind">Recording</span>
+        </div>
+        <div class="lcd">
+          <div class="timecode" id="timer">00:00</div>
+          <div class="meter" id="meter" title="Recording level"></div>
+        </div>
+        <p class="silence" id="silenceNote" hidden>No sound detected right now</p>
+        <div class="rec-title" id="recTitle"></div>
+        <div class="recactions">
+          <button id="pauseBtn" class="btn quiet" type="button">Pause</button>
+          <button id="stopBtn" class="btn stop" type="button">Stop &amp; save</button>
+        </div>
+        <p class="hint">Saved automatically even if the tab closes</p>
+      </section>
+
+      <div id="msg" class="msg" hidden></div>
+
+      <footer class="foot">Recordings never leave this computer</footer>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
