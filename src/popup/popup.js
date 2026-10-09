@@ -222,7 +222,7 @@ async function renderRecent() {
   }
   els.libCount.hidden = !list.length;
   els.libCount.textContent = list.length;
-  const recent = list.slice(0, 3);
+  const recent = list.slice(0, 2); // 크롬 팝업 최대 높이(600px) 안에 들어오도록 2개만
   els.recent.hidden = !recent.length;
   els.recentList.innerHTML = recent
     .map(

@@ -1,8 +1,11 @@
 # Chrome Web Store listing — copy & paste
 
 Upload file: `dist/tab-recorder-1.2.0.zip`
-Image assets: `dist/store-assets/` (4 screenshots 1280×800, promo tile 440×280).
-Regenerate screenshots from the real UI with `python3 scripts/store-shots.py`.
+Image assets: `dist/store-assets/` (4 screenshots 1280×800, promo tile 440×280, marquee 1400×560).
+Promo video: `dist/tab-recorder-demo.mp4` (1080p, 42 s) — the store takes a YouTube URL, so upload it there first.
+
+Regenerate from the real UI: `python3 scripts/store-shots.py` (images), `python3 scripts/demo-video.py`
+(video, needs ffmpeg), `python3 scripts/render-icons.py` (icons from `design/icon*.svg`).
 
 ---
 
@@ -55,7 +58,8 @@ Check your local laws and your organization's policies.
   3. `dist/store-assets/screenshot-3-library.png`
   4. `dist/store-assets/screenshot-4-audio.png`
 - Small promo tile 440×280: `dist/store-assets/promo-tile-440x280.png`
-- Marquee promo tile 1400×560: optional — can be left empty
+- Marquee promo tile 1400×560: `dist/store-assets/promo-marquee-1400x560.png`
+- Global promo video: YouTube URL of `dist/tab-recorder-demo.mp4`
 
 **Other fields**: Official URL / Homepage URL / Support URL — optional, can be left empty
 

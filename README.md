@@ -69,8 +69,10 @@ Google Meet 회의의 **화면/음성을 로컬에 녹화**하고 보관·재생
 
 ```
 manifest.json                 확장 정의(MV3)
-icons/                        아이콘 (scripts/gen-icons.py 로 생성)
-scripts/gen-icons.py          아이콘 생성기(표준 라이브러리만)
+icons/                        아이콘 (design/icon*.svg → scripts/render-icons.py)
+scripts/render-icons.py       아이콘 PNG 렌더(Playwright)
+scripts/demo-video.py         스토어 홍보 영상 녹화(Playwright + ffmpeg)
+design/                       아이콘 원본 SVG, 홍보 영상 무대(demo/ — 확장 패키지에는 미포함)
 scripts/store-shots.py        스토어 스크린샷 생성(Playwright)
 src/
   background/service-worker.js  오케스트레이션·상태·배지·알림

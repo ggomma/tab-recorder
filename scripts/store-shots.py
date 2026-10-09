@@ -66,15 +66,46 @@ COMPOSE = """<!doctype html><html><head><style>
   body{background:radial-gradient(1200px 700px at 75%% 40%%,#f3f2ee,#e4e2dc);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#211e19;
     display:grid;grid-template-columns:500px 1fr;align-items:center;padding:0 0 0 84px;box-sizing:border-box}
-  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#6e675c;margin-bottom:22px}
-  .brand i{width:9px;height:9px;border-radius:50%%;background:#e03e43;box-shadow:0 0 8px rgba(224,62,67,.55)}
-  h1{font-size:46px;line-height:1.12;letter-spacing:-1.2px;margin:0 0 18px;font-weight:800}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:#6e675c;margin-bottom:22px}
+  .brand img{width:32px;height:32px}
+  h1{font-size:46px;line-height:1.12;letter-spacing:-0.9px;margin:0 0 18px;font-weight:800;max-width:420px;text-wrap:balance}
   p{font-size:18px;line-height:1.6;color:#6e675c;margin:0;max-width:400px}
   .shot{justify-self:center;border-radius:20px;overflow:hidden;border:1px solid #d6d2c8;
     box-shadow:0 40px 90px rgba(33,30,25,.22),0 6px 18px rgba(33,30,25,.08);line-height:0}
   .shot img{width:%(w)spx}
 </style></head><body>
-  <div><div class="brand"><i></i>Tab Recorder</div><h1>%(title)s</h1><p>%(body)s</p></div>
+  <div><div class="brand"><img src="data:image/png;base64,%(icon)s"/>Tab Recorder</div><h1>%(title)s</h1><p>%(body)s</p></div>
+  <div class="shot"><img src="data:image/png;base64,%(img)s"/></div>
+</body></html>"""
+
+
+PROMO_SMALL = """<!doctype html><html><head><style>
+  html,body{margin:0;width:440px;height:280px;overflow:hidden}
+  body{background:radial-gradient(420px 260px at 50%% 35%%,#f5f4f0,#e2e0d9);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#211e19;
+    display:flex;flex-direction:column;align-items:center;justify-content:center}
+  img{width:92px;height:92px;margin-bottom:12px}
+  b{font-size:30px;letter-spacing:-.8px}
+  span{font-size:14px;color:#6e675c;margin-top:4px}
+</style></head><body><img src="data:image/png;base64,%(icon)s"/><b>Tab Recorder</b>
+  <span>Record any tab. Keep it on your computer.</span></body></html>"""
+
+PROMO_MARQUEE = """<!doctype html><html><head><style>
+  html,body{margin:0;width:1400px;height:560px;overflow:hidden}
+  body{background:radial-gradient(1100px 560px at 70%% 40%%,#f5f4f0,#e2e0d9);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#211e19;
+    display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0 110px;box-sizing:border-box}
+  .name{display:flex;align-items:center;gap:18px;font-size:22px;font-weight:700;color:#6e675c;margin-bottom:26px}
+  .name img{width:64px;height:64px}
+  h1{font-size:54px;line-height:1.1;letter-spacing:-1.1px;margin:0 0 18px;font-weight:800;text-wrap:balance}
+  p{font-size:20px;line-height:1.55;color:#6e675c;margin:0;max-width:440px}
+  .shot{justify-self:end;border-radius:18px;overflow:hidden;border:1px solid #d6d2c8;line-height:0;
+    box-shadow:0 36px 80px rgba(33,30,25,.22),0 6px 18px rgba(33,30,25,.08);transform:translateY(70px)}
+  .shot img{width:360px}
+</style></head><body>
+  <div><div class="name"><img src="data:image/png;base64,%(icon)s"/>Tab Recorder</div>
+  <h1>Every meeting, kept on your computer</h1>
+  <p>Record any tab with one click. Keep the video, or just the audio. Nothing is uploaded.</p></div>
   <div class="shot"><img src="data:image/png;base64,%(img)s"/></div>
 </body></html>"""
 
@@ -128,7 +159,8 @@ async def main():
         async def compose(name, img, title, body, width=380):
             page = await ctx.new_page()
             await page.set_viewport_size({"width": 1280, "height": 800})
-            html = COMPOSE % {"img": base64.b64encode(img).decode(), "title": title, "body": body, "w": width}
+            icon = base64.b64encode(open(os.path.join(ROOT, "icons", "icon-128.png"), "rb").read()).decode()
+            html = COMPOSE % {"img": base64.b64encode(img).decode(), "title": title, "body": body, "w": width, "icon": icon}
             await page.set_content(html)
             await page.wait_for_timeout(200)
             await page.screenshot(path=os.path.join(OUT, name), scale="css")
@@ -161,9 +193,22 @@ async def main():
         await lib.wait_for_timeout(250)
         await lib.screenshot(path=os.path.join(OUT, "screenshot-4-audio.png"), scale="css")
 
+        # ── promo tiles (icon + name; the marquee adds the recording popup) ──
+        icon = base64.b64encode(open(os.path.join(ROOT, "icons", "icon-128.png"), "rb").read()).decode()
+        rec = base64.b64encode(rec_png).decode()
+        tile = await ctx.new_page()
+        for name, (w, h), html in [
+            ("promo-tile-440x280.png", (440, 280), PROMO_SMALL % {"icon": icon}),
+            ("promo-marquee-1400x560.png", (1400, 560), PROMO_MARQUEE % {"icon": icon, "img": rec}),
+        ]:
+            await tile.set_viewport_size({"width": w, "height": h})
+            await tile.set_content(html)
+            await tile.wait_for_timeout(200)
+            await tile.screenshot(path=os.path.join(OUT, name), scale="css")
+
         await ctx.close()
     shutil.rmtree(profile, ignore_errors=True)
-    print("wrote", sorted(f for f in os.listdir(OUT) if f.startswith("screenshot")))
+    print("wrote", sorted(f for f in os.listdir(OUT) if f.endswith(".png")))
 
 
 asyncio.run(main())

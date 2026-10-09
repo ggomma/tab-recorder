@@ -1,0 +1,190 @@
+<!doctype html>
+<!-- Demo only: a generic video call used as the "recorded tab" in the promo video.
+     Loaded inside the demo stage from the extension origin so the real indicator can run. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background: #1d1f22;
+        color: #e8e6e1;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: grid;
+        grid-template-rows: 1fr auto;
+        padding: 14px 14px 0;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .stage {
+        display: grid;
+        grid-template-columns: 1fr 236px;
+        gap: 10px;
+        min-height: 0;
+      }
+      .slide {
+        background: #f6f4ef;
+        border-radius: 12px;
+        color: #24211c;
+        padding: 40px 48px;
+        position: relative;
+        overflow: hidden;
+      }
+      .slide .kicker {
+        font-size: 13px;
+        color: #8a8273;
+        margin-bottom: 10px;
+      }
+      .slide h1 {
+        font-size: 34px;
+        letter-spacing: -0.8px;
+        margin: 0 0 26px;
+      }
+      .chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 18px;
+        height: 170px;
+        border-bottom: 1px solid #d9d4c9;
+        padding: 0 4px;
+      }
+      .chart i {
+        flex: 1;
+        border-radius: 6px 6px 0 0;
+        background: #c9c2b3;
+      }
+      .chart i.hi {
+        background: #4a7c66;
+      }
+      .legend {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #8a8273;
+        margin-top: 8px;
+        padding: 0 4px;
+      }
+      .presenter {
+        position: absolute;
+        right: 14px;
+        bottom: 12px;
+        font-size: 12px;
+        background: rgba(36, 33, 28, 0.75);
+        color: #fff;
+        padding: 4px 9px;
+        border-radius: 6px;
+      }
+      .people {
+        display: grid;
+        grid-template-rows: repeat(3, 1fr);
+        gap: 10px;
+        min-height: 0;
+      }
+      .tile {
+        border-radius: 12px;
+        position: relative;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .tile .face {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 600;
+        font-size: 24px;
+        color: #fff;
+      }
+      .tile .name {
+        position: absolute;
+        left: 10px;
+        bottom: 8px;
+        font-size: 12px;
+        background: rgba(0, 0, 0, 0.45);
+        padding: 3px 8px;
+        border-radius: 6px;
+      }
+      .tile.speaking {
+        box-shadow: inset 0 0 0 3px #7fb59a;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 14px 0 16px;
+        position: relative;
+      }
+      .bar .meta {
+        position: absolute;
+        left: 4px;
+        font-size: 13px;
+        color: #a9a59c;
+      }
+      .ctl {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #34373b;
+        display: grid;
+        place-items: center;
+      }
+      .ctl svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: #e8e6e1;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .ctl.end {
+        width: 64px;
+        border-radius: 22px;
+        background: #d64545;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="slide">
+        <div class="kicker">Weekly product sync</div>
+        <h1>Activation by week</h1>
+        <div class="chart">
+          <i style="height: 38%"></i><i style="height: 46%"></i><i style="height: 44%"></i><i style="height: 58%"></i>
+          <i style="height: 63%"></i><i style="height: 71%"></i><i class="hi" style="height: 86%"></i>
+        </div>
+        <div class="legend"><span>W34</span><span>W35</span><span>W36</span><span>W37</span><span>W38</span><span>W39</span><span>W40</span></div>
+        <div class="presenter">Maya is presenting</div>
+      </div>
+      <div class="people">
+        <div class="tile speaking" style="background: linear-gradient(160deg, #3b4a44, #27302c)">
+          <div class="face" style="background: #5f8f78">M</div>
+          <span class="name">Maya Chen</span>
+        </div>
+        <div class="tile" style="background: linear-gradient(160deg, #47403a, #2d2925)">
+          <div class="face" style="background: #a07454">J</div>
+          <span class="name">Jordan Park</span>
+        </div>
+        <div class="tile" style="background: linear-gradient(160deg, #3d4150, #282a33)">
+          <div class="face" style="background: #6a78a8">You</div>
+          <span class="name">You</span>
+        </div>
+      </div>
+    </div>
+    <div class="bar">
+      <span class="meta">10:42 AM  |  Weekly product sync</span>
+      <span class="ctl"><svg viewBox="0 0 20 20"><rect x="7.5" y="2.5" width="5" height="9" rx="2.5"/><path d="M4.5 9.5a5.5 5.5 0 0011 0M10 15v2.5"/></svg></span>
+      <span class="ctl"><svg viewBox="0 0 20 20"><rect x="2.5" y="5.5" width="10" height="9" rx="2"/><path d="M12.5 9l5-3v8l-5-3"/></svg></span>
+      <span class="ctl"><svg viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M10 11V6.5M7.8 8.5L10 6.3l2.2 2.2M7 16.5h6"/></svg></span>
+      <span class="ctl end"><svg viewBox="0 0 20 20"><path d="M3 11.5c4-3.5 10-3.5 14 0l-1.6 2-3-1v-2c-1.6-.5-3.2-.5-4.8 0v2l-3 1z" fill="#fff" stroke="none"/></svg></span>
+    </div>
+    <script src="../../src/content/indicator.js"></script>
+  </body>
+</html>
