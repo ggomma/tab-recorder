@@ -4,6 +4,7 @@
 
 import * as db from '../lib/db.js';
 import { MSG, TARGET, QUALITY, elapsedSeconds, bytesPerHour } from '../lib/messaging.js';
+import { openFeedback } from '../lib/feedback.js';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -72,6 +73,15 @@ function showMsg(text, kind = 'error') {
   els.msg.textContent = text;
   els.msg.className = `msg ${kind}`;
   els.msg.hidden = false;
+  if (kind === 'error') {
+    // 오류에는 바로 신고할 수 있는 링크 — 오류 문구가 메일 초안에 들어간다
+    const report = document.createElement('button');
+    report.type = 'button';
+    report.className = 'msg-report';
+    report.textContent = 'Report this problem';
+    report.addEventListener('click', () => openFeedback(text));
+    els.msg.append(document.createElement('br'), report);
+  }
 }
 function clearMsg() {
   els.msg.hidden = true;
@@ -345,6 +355,7 @@ els.recentList.addEventListener('click', (e) => {
 });
 
 els.openLibrary.addEventListener('click', () => openLibrary());
+$('feedbackBtn').addEventListener('click', () => openFeedback());
 
 // 서비스 워커의 상태 브로드캐스트(예: 자동 종료) + 오프스크린의 레벨 신호
 chrome.runtime.onMessage.addListener((msg) => {

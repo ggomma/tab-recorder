@@ -57,6 +57,7 @@
           <span class="key-dot"></span>Start recording
         </button>
         <p class="hint"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> starts and stops from any tab</p>
+        <div id="msg" class="msg" hidden></div>
 
         <section class="recent" id="recent" hidden>
           <h2 class="recent-head">Recent</h2>
@@ -121,9 +122,10 @@
         </div>
       </section>
 
-      <div id="msg" class="msg" hidden></div>
-
-      <footer class="foot">Recordings never leave this computer</footer>
+      <footer class="foot">
+        <span>Recordings never leave this computer</span>
+        <button id="feedbackBtn" class="foot-link" type="button">Send feedback</button>
+      </footer>
     </main>
 
     <script type="module" src="popup.js"></script>

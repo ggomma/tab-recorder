@@ -15,6 +15,13 @@ to the user's own computer.
 - The developer has no access to any account information, meeting content, or
   participant information.
 
+## Feedback
+
+The extension has "Send feedback" and "Report" links. They open a draft in your
+own email app, addressed to the developer, with the extension version, Chrome
+version and operating system filled in. Nothing is sent unless you send that
+email yourself, and no recording content is included.
+
 ## Why each permission is used
 
 | Permission | Purpose |

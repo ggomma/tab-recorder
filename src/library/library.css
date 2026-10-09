@@ -810,6 +810,26 @@ body.selecting .selbox {
   color: var(--dim);
 }
 
+/* ── Feedback footer ── */
+.lib-foot {
+  margin-top: 48px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--faint);
+  text-align: center;
+}
+.lib-foot a {
+  color: var(--dim);
+  font-weight: 600;
+  text-decoration-color: #cfcabf;
+  text-underline-offset: 3px;
+}
+.lib-foot a:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
 /* ── Playback modal ── */
 .modal {
   position: fixed;
@@ -925,6 +945,19 @@ body.selecting .selbox {
   color: #a39b88;
   padding: 48px;
   text-align: center;
+}
+.loading-report {
+  display: block;
+  margin: 12px auto 0;
+  background: none;
+  border: 1px solid #5a544a;
+  color: #f2ede2;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
 }
 .transport {
   display: flex;

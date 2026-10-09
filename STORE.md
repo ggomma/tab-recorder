@@ -1,6 +1,6 @@
 # Chrome Web Store listing — copy & paste
 
-Upload file: `dist/tab-recorder-1.2.0.zip`
+Upload file: `dist/tab-recorder-1.2.1.zip`
 Image assets: `dist/store-assets/` (4 screenshots 1280×800, promo tile 440×280, marquee 1400×560).
 Promo video: `dist/tab-recorder-demo.mp4` (1080p, 42 s) — the store takes a YouTube URL, so upload it there first.
 
@@ -143,7 +143,7 @@ olivecode.dev@gmail.com)
 
 1. https://chrome.google.com/webstore/devconsole → register a developer account ($5, one-time)
 2. Account tab → enter and verify the contact email
-3. "New item" → upload `dist/tab-recorder-1.2.0.zip`
+3. "New item" → upload `dist/tab-recorder-1.2.1.zip`
 4. Paste sections ①②③ above into the matching tabs
 5. Submit for review — typically 1–3 days; capture/microphone permissions can
    stretch it to 1–2 weeks

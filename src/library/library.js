@@ -5,6 +5,7 @@
 import * as db from '../lib/db.js';
 import { MSG, TARGET, elapsedSeconds } from '../lib/messaging.js';
 import { extractAudio, isOgg, OGG_MIME } from '../lib/audio-extract.js';
+import { openFeedback } from '../lib/feedback.js';
 
 const $ = (id) => document.getElementById(id);
 const groupsEl = $('groups');
@@ -412,7 +413,8 @@ async function play(id) {
   const blob = await db.getRecordingBlob(id);
   if (token !== playSeq || modal.hidden) return; // 로딩 중 닫혔거나 다른 재생으로 대체됨
   if (!blob) {
-    player.innerHTML = '<div class="loading">This recording can\'t be played. Its data may be damaged — try downloading it instead.</div>';
+    player.innerHTML = '<div class="loading">This recording can\'t be played. Its data may be damaged — try downloading it instead. <button class="loading-report" type="button">Report this problem</button></div>';
+    player.querySelector('.loading-report').addEventListener('click', () => openFeedback(`Playback failed for a ${r.kind} recording (${fmtSize(r.size)}, ${r.status})`));
     return;
   }
   if (playingUrl) URL.revokeObjectURL(playingUrl);
@@ -788,17 +790,22 @@ function toast({ text, action, duration = 3500, progress, sticky, kind = '' }) {
   const textEl = el.querySelector('.toast-text');
   const bar = el.querySelector('.toast-bar');
   textEl.textContent = text;
-  if (action) {
+  const setAction = (a) => {
+    el.querySelector('.toast-action')?.remove();
+    if (!a) return;
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'toast-action';
-    b.textContent = action.label;
+    b.textContent = a.label;
     b.addEventListener('click', () => {
-      action.run();
+      a.run();
       close(0);
     });
     el.appendChild(b);
-  }
+  };
+  // 오류 토스트에는 기본으로 "Report" — 오류 문구가 담긴 신고 메일을 연다
+  const reportAction = (msg) => ({ label: 'Report', run: () => openFeedback(msg) });
+  setAction(action || (kind === 'error' ? reportAction(text) : null));
   toastsEl.appendChild(el);
   let timer = null;
   const close = (ms = 0) => {
@@ -811,7 +818,10 @@ function toast({ text, action, duration = 3500, progress, sticky, kind = '' }) {
   };
   const update = (o) => {
     if (o.text != null) textEl.textContent = o.text;
-    if (o.kind != null) el.className = `toast ${o.kind}`;
+    if (o.kind != null) {
+      el.className = `toast ${o.kind}`;
+      setAction(o.kind === 'error' ? reportAction(textEl.textContent) : null);
+    }
     if (o.progress === null) bar.hidden = true;
     else if (o.progress != null) {
       bar.hidden = false;
@@ -819,7 +829,7 @@ function toast({ text, action, duration = 3500, progress, sticky, kind = '' }) {
     }
   };
   if (progress != null) update({ progress });
-  if (!sticky) close(duration);
+  if (!sticky) close(kind === 'error' ? Math.max(duration, 8000) : duration);
   return { update, close };
 }
 
@@ -871,6 +881,11 @@ searchEl.addEventListener('input', () => {
   searchText = searchEl.value;
   render();
 });
+$('feedbackLink').addEventListener('click', (e) => {
+  e.preventDefault(); // 버전·환경 정보가 담긴 초안으로 연다(href 는 주소 복사용)
+  openFeedback();
+});
+
 $('clearSearch').addEventListener('click', () => {
   searchEl.value = '';
   searchText = '';
