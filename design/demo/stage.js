@@ -11,6 +11,15 @@ const ripple = $('ripple');
 let cx = 760;
 let cy = 520;
 cursor.style.transform = `translate(${cx}px, ${cy}px)`;
+// When recorded (?record), the cursor is not painted here: its moves and clicks are logged and
+// scripts/demo-video.py draws it onto every output frame, so dropped capture frames can't make it jump.
+const RECORDING = new URLSearchParams(location.search).has('record');
+const EASE = [0.45, 0.05, 0.25, 1];
+window.__cursorLog = { start: [cx, cy], moves: [], clicks: [], ease: EASE };
+if (RECORDING) {
+  cursor.style.display = 'none';
+  ripple.style.display = 'none';
+}
 
 // ── data ──
 function callThumb() {
@@ -120,14 +129,19 @@ async function moveTo(el, { dx = 0.5, dy = 0.5, ms } = {}) {
   const ty = r.y + r.h * dy - 3;
   const dist = Math.hypot(tx - cx, ty - cy);
   const dur = ms ?? Math.min(1100, 380 + dist * 0.9);
-  await cursor.animate(
-    [{ transform: `translate(${cx}px, ${cy}px)` }, { transform: `translate(${tx}px, ${ty}px)` }],
-    { duration: dur, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'forwards' },
-  ).finished;
+  window.__cursorLog.moves.push({ t: Date.now(), dur, from: [cx, cy], to: [tx, ty] });
+  if (RECORDING) await sleep(dur);
+  else
+    await cursor.animate(
+      [{ transform: `translate(${cx}px, ${cy}px)` }, { transform: `translate(${tx}px, ${ty}px)` }],
+      { duration: dur, easing: `cubic-bezier(${EASE})`, fill: 'forwards' },
+    ).finished;
   cx = tx;
   cy = ty;
 }
 async function click() {
+  window.__cursorLog.clicks.push({ t: Date.now(), at: [cx, cy] });
+  if (RECORDING) return sleep(180);
   ripple.style.left = `${cx + 5}px`;
   ripple.style.top = `${cy + 3}px`;
   ripple.animate(
