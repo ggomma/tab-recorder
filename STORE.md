@@ -1,7 +1,8 @@
 # Chrome Web Store listing — copy & paste
 
-Upload file: `dist/tab-recorder-1.1.0.zip`
-Image assets: `dist/store-assets/` (3 screenshots 1280×800, promo tile 440×280)
+Upload file: `dist/tab-recorder-1.2.0.zip`
+Image assets: `dist/store-assets/` (4 screenshots 1280×800, promo tile 440×280).
+Regenerate screenshots from the real UI with `python3 scripts/store-shots.py`.
 
 ---
 
@@ -20,14 +21,18 @@ How it works
 
 Features
 • One-click recording — screen + audio or audio only, with optional microphone
-• Live level meter — see that sound is being captured while you record
-• Quality presets — 1080p / 720p / 720p compact
-• Library — organized by date, searchable, with thumbnails and renaming
-• Playback speed — listen back at 1×, 1.5×, or 2×
+• Live level meter and file size — see that sound is being captured
+• Discard a recording mid-way — nothing is kept if you change your mind
+• Space-efficient quality presets — each one shows how much an hour takes
+  (Standard 720p is about 480 MB per hour; audio only about 30 MB)
+• Download the audio on its own — a small Ogg file that opens in most players
+• Keep audio only — remove the video from old recordings to free space
+• Library — grid or list, organized by date, searchable, thumbnails, renaming,
+  and undo for deletes
+• Playback — 1× to 2× speed, skip back and forward, keyboard shortcuts
 • Auto-save — even if the tab closes or the browser quits, everything up to
   that moment is kept
 • Keyboard shortcut — Alt+Shift+R starts and stops from anywhere
-• Download recordings as WebM files
 
 Privacy
 Every recording stays inside your browser, on your computer.
@@ -48,6 +53,7 @@ Check your local laws and your organization's policies.
   1. `dist/store-assets/screenshot-1-start.png`
   2. `dist/store-assets/screenshot-2-recording.png`
   3. `dist/store-assets/screenshot-3-library.png`
+  4. `dist/store-assets/screenshot-4-audio.png`
 - Small promo tile 440×280: `dist/store-assets/promo-tile-440x280.png`
 - Marquee promo tile 1400×560: optional — can be left empty
 
@@ -99,7 +105,7 @@ name the recording.
 
 - `scripting`
 ```
-Injects a small on-page recording indicator (a timer with pause/stop controls)
+Injects a small on-page recording indicator (a timer with pause/save/discard controls)
 into the tab being recorded, only after the user starts a recording on that
 tab (activeTab). Does not read or modify page content.
 ```
@@ -133,7 +139,7 @@ olivecode.dev@gmail.com)
 
 1. https://chrome.google.com/webstore/devconsole → register a developer account ($5, one-time)
 2. Account tab → enter and verify the contact email
-3. "New item" → upload `dist/tab-recorder-1.1.0.zip`
+3. "New item" → upload `dist/tab-recorder-1.2.0.zip`
 4. Paste sections ①②③ above into the matching tabs
 5. Submit for review — typically 1–3 days; capture/microphone permissions can
    stretch it to 1–2 weeks

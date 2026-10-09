@@ -2,7 +2,8 @@
 // 확장 origin 단위로 DB가 공유되므로 서로 다른 문서에서 열어도 같은 데이터를 본다.
 //
 // 스토어
-//   recordings : 메타데이터 { id, title, createdAt, duration, size, mimeType, kind, status, hasMic }
+//   recordings : 메타데이터 { id, title, createdAt, duration, size, mimeType, kind, status, hasMic,
+//                thumb?, deletedAt?(실행취소 대기 중인 소프트 삭제) }
 //   chunks     : 미디어 청크 { recordingId, seq, blob }  (복합키 [recordingId, seq])
 
 import { patchWebmDuration } from './webm-duration.js';
@@ -93,7 +94,8 @@ export async function getRecordingBlob(id) {
   chunks.sort((a, b) => a.seq - b.seq);
   const parts = chunks.map((c) => c.blob);
   const durationMs = meta.durationMs || (meta.duration || 0) * 1000;
-  if (parts.length && durationMs > 0) {
+  const isWebm = !meta.mimeType || meta.mimeType.includes('webm'); // Ogg 등은 패치 대상 아님
+  if (isWebm && parts.length && durationMs > 0) {
     try {
       const patched = patchWebmDuration(await parts[0].arrayBuffer(), durationMs);
       if (patched) parts[0] = patched;
@@ -108,6 +110,41 @@ export async function getFirstChunks(id, count = 2) {
   const rows = await promisify(store(db, STORE_CHUNKS, 'readonly').getAll(chunkRange(id), count));
   rows.sort((a, b) => a.seq - b.seq);
   return rows.map((r) => r.blob);
+}
+
+// 청크를 순서대로 몇 개씩 끊어 읽는 비동기 이터레이터 — 큰 녹화를 메모리에 다 올리지 않고
+// 처음부터 끝까지 훑을 때(오디오 추출 등) 사용한다.
+export async function* iterateChunks(id, batch = 16) {
+  let next = 0;
+  for (;;) {
+    const db = await getDB();
+    const range = IDBKeyRange.bound([id, next], [id, Number.MAX_SAFE_INTEGER]);
+    const rows = await promisify(store(db, STORE_CHUNKS, 'readonly').getAll(range, batch));
+    if (!rows.length) return;
+    for (const r of rows) yield r.blob;
+    next = rows[rows.length - 1].seq + 1;
+  }
+}
+
+// 녹화의 미디어를 통째로 교체(예: 영상 제거 후 오디오만 보관). 청크 삭제·새 청크 기록·메타 갱신을
+// 하나의 트랜잭션으로 묶어, 중간에 실패해도 원본이 반쯤 지워진 상태로 남지 않게 한다.
+export async function replaceMedia(id, blob, patch) {
+  const db = await getDB();
+  const cur = await getRecording(id);
+  if (!cur) return null;
+  const next = { ...cur, ...patch };
+  for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
+  const tx = db.transaction([STORE_META, STORE_CHUNKS], 'readwrite');
+  const chunks = tx.objectStore(STORE_CHUNKS);
+  chunks.delete(chunkRange(id));
+  chunks.put({ recordingId: id, seq: 0, blob });
+  tx.objectStore(STORE_META).put(next);
+  await new Promise((resolve, reject) => {
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+  });
+  return next;
 }
 
 // 전체 blob을 메모리에 올리지 않고 청크 개수/총 크기만 계산(크래시 복구용).
@@ -134,20 +171,13 @@ export async function getRecordingStats(id) {
 
 export async function deleteRecording(id) {
   const db = await getDB();
-  await promisify(store(db, STORE_META, 'readwrite').delete(id));
-  const s = store(db, STORE_CHUNKS, 'readwrite');
+  const tx = db.transaction([STORE_META, STORE_CHUNKS], 'readwrite');
+  tx.objectStore(STORE_META).delete(id);
+  tx.objectStore(STORE_CHUNKS).delete(chunkRange(id));
   await new Promise((resolve, reject) => {
-    const req = s.openCursor(chunkRange(id));
-    req.onsuccess = () => {
-      const cur = req.result;
-      if (cur) {
-        cur.delete();
-        cur.continue();
-      } else {
-        resolve();
-      }
-    };
-    req.onerror = () => reject(req.error);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
   });
 }
 

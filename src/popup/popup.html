@@ -13,45 +13,56 @@
           <span class="tally" id="tally"></span>
           <span class="name">Tab Recorder</span>
         </div>
-        <button id="openLibrary" class="link" type="button">Library</button>
+        <button id="openLibrary" class="link" type="button">
+          Library <span class="count" id="libCount" hidden></span>
+        </button>
       </header>
 
       <!-- Setup (before recording) -->
       <section id="setup">
         <div id="tabInfo" class="target">
+          <img class="target-icon" id="targetIcon" alt="" hidden />
           <span class="target-mark" id="targetMark"></span>
           <span class="target-text" id="targetText"></span>
         </div>
 
         <div class="panel">
-          <div class="row">
+          <div class="row stack">
             <span class="lbl">Record</span>
-            <div class="seg" id="modeSeg">
-              <button class="seg-btn active" data-mode="video" type="button">Screen + audio</button>
-              <button class="seg-btn" data-mode="audio" type="button">Audio only</button>
+            <div class="seg" id="modeSeg" role="radiogroup" aria-label="What to record">
+              <button class="seg-btn active" data-mode="video" type="button" role="radio">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="9" rx="1.5"/><path d="M5.5 14h5"/></svg>
+                Screen + audio
+              </button>
+              <button class="seg-btn" data-mode="audio" type="button" role="radio">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9V7M5 11V5M8 13V3M11 10V6M14 8.5v-1"/></svg>
+                Audio only
+              </button>
             </div>
           </div>
           <label class="row switch" for="micToggle">
-            <span class="lbl">My microphone
+            <span class="lbl">Include my microphone
               <small id="micNote" hidden>You'll be asked for permission once</small>
             </span>
             <input type="checkbox" id="micToggle" checked />
             <span class="track"><span class="thumb"></span></span>
           </label>
-          <div class="row" id="qualityRow">
+          <div class="row quality" id="qualityRow">
             <span class="lbl">Quality</span>
-            <select id="quality">
-              <option value="high">High · 1080p</option>
-              <option value="medium" selected>Standard · 720p</option>
-              <option value="low">Compact · 720p</option>
-            </select>
+            <div class="qlist" id="qualityList" role="radiogroup" aria-label="Video quality"></div>
           </div>
+          <div class="row estimate" id="audioEstimate" hidden></div>
         </div>
 
         <button id="startBtn" class="rec-key" type="button">
           <span class="key-dot"></span>Start recording
         </button>
-        <p class="hint"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> starts and stops from anywhere</p>
+        <p class="hint"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> starts and stops from any tab</p>
+
+        <section class="recent" id="recent" hidden>
+          <h2 class="recent-head">Recent</h2>
+          <ul class="recent-list" id="recentList"></ul>
+        </section>
       </section>
 
       <!-- Recording -->
@@ -63,14 +74,52 @@
         <div class="lcd">
           <div class="timecode" id="timer">00:00</div>
           <div class="meter" id="meter" title="Recording level"></div>
+          <div class="lcd-foot">
+            <span id="recPreset"></span>
+            <span id="recSize">0 KB</span>
+          </div>
         </div>
         <p class="silence" id="silenceNote" hidden>No sound detected right now</p>
         <div class="rec-title" id="recTitle"></div>
         <div class="recactions">
           <button id="pauseBtn" class="btn quiet" type="button">Pause</button>
-          <button id="stopBtn" class="btn stop" type="button">Stop &amp; save</button>
+          <button id="stopBtn" class="btn stop" type="button">
+            <span class="stop-sq"></span>Stop &amp; save
+          </button>
         </div>
         <p class="hint">Saved automatically even if the tab closes</p>
+
+        <div class="discard" id="discardArea">
+          <button id="discardBtn" class="discard-link" type="button">Discard this recording</button>
+          <div class="discard-confirm" id="discardConfirm" hidden>
+            <p>Delete everything recorded so far? It won't be saved.</p>
+            <div class="discard-actions">
+              <button id="discardCancel" class="btn quiet small" type="button">Keep recording</button>
+              <button id="discardYes" class="btn danger small" type="button">Discard</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Saved -->
+      <section id="saved" hidden>
+        <div class="saved-head">
+          <span class="saved-check">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>
+          </span>
+          <span>Saved to your library</span>
+        </div>
+        <div class="saved-card">
+          <div class="saved-title" id="savedTitle"></div>
+          <div class="saved-meta">
+            <span id="savedDur"></span>
+            <span id="savedSize"></span>
+          </div>
+        </div>
+        <div class="recactions">
+          <button id="savedDone" class="btn quiet" type="button">Done</button>
+          <button id="savedPlay" class="btn stop" type="button">Play recording</button>
+        </div>
       </section>
 
       <div id="msg" class="msg" hidden></div>

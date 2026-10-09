@@ -5,15 +5,11 @@
 //       → MediaRecorder(타임슬라이스) → 청크를 IndexedDB로 스트리밍 저장.
 
 import * as db from '../lib/db.js';
-import { MSG, TARGET } from '../lib/messaging.js';
-
-const QUALITY = {
-  high: { width: 1920, height: 1080, fps: 30, videoBps: 5_000_000 },
-  medium: { width: 1280, height: 720, fps: 30, videoBps: 2_500_000 },
-  low: { width: 1280, height: 720, fps: 15, videoBps: 1_200_000 },
-};
+import { MSG, TARGET, QUALITY, AUDIO_ONLY_BPS } from '../lib/messaging.js';
 
 let session = null;
+// 진행 중(또는 방금 끝난) 저장 — 자동 종료 직후 들어온 폐기 요청이 저장을 기다렸다가 지우도록.
+let stopping = null; // { recordingId, promise }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.target !== TARGET.OFFSCREEN) return;
@@ -26,6 +22,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           break;
         case MSG.OFFSCREEN_STOP:
           sendResponse({ ok: true, meta: await stop() });
+          break;
+        case MSG.OFFSCREEN_DISCARD:
+          await discard(); // 실패하면 throw → 아래 catch 가 ok:false 로 응답
+          sendResponse({ ok: true });
           break;
         case MSG.OFFSCREEN_PAUSE:
           if (session?.recorder?.state === 'recording') {
@@ -63,6 +63,7 @@ function pickMime(candidates) {
 
 async function start({ streamId, recordingId, title, mode, includeMic, quality }) {
   if (session) throw new Error('Already recording.');
+  stopping = null;
   const wantVideo = mode === 'video';
   const q = QUALITY[quality] || QUALITY.medium;
 
@@ -129,7 +130,14 @@ async function start({ streamId, recordingId, title, mode, includeMic, quality }
   const tracks = [...recordedAudio];
   let mimeType;
   if (wantVideo) {
-    tracks.push(...tabStream.getVideoTracks());
+    const video = tabStream.getVideoTracks();
+    // 회의 화면(슬라이드·텍스트)은 프레임보다 선명도가 중요 — 인코더에 디테일 우선 힌트
+    video.forEach((t) => {
+      try {
+        t.contentHint = 'detail';
+      } catch {}
+    });
+    tracks.push(...video);
     mimeType = pickMime(['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']);
   } else {
     mimeType = pickMime(['audio/webm;codecs=opus', 'audio/webm']);
@@ -152,11 +160,11 @@ async function start({ streamId, recordingId, title, mode, includeMic, quality }
   // 6) 레코더
   const recorder = new MediaRecorder(combined, {
     mimeType,
-    audioBitsPerSecond: 128_000,
+    audioBitsPerSecond: wantVideo ? q.audioBps : AUDIO_ONLY_BPS,
     ...(wantVideo ? { videoBitsPerSecond: q.videoBps } : {}),
   });
 
-  session = {
+  const s = (session = {
     recordingId,
     title,
     recorder,
@@ -171,14 +179,17 @@ async function start({ streamId, recordingId, title, mode, includeMic, quality }
     pausedAt: null,
     pausedAccum: 0,
     finalized: false,
-  };
+    discarded: false,
+  });
 
-  startMeter(session, recordedAudio);
+  startMeter(s, recordedAudio);
 
+  // 핸들러는 전역 session 대신 이 녹화의 s 를 잡는다 — 정지/폐기 후 늦게 오는 이벤트가
+  // 다음 녹화나 null 세션을 건드리지 않도록.
   recorder.ondataavailable = (e) => {
-    if (e.data && e.data.size > 0) {
-      session.size += e.data.size;
-      session.pendingWrites.push(db.appendChunk(recordingId, session.seq++, e.data));
+    if (e.data && e.data.size > 0 && !s.discarded) {
+      s.size += e.data.size;
+      s.pendingWrites.push(db.appendChunk(recordingId, s.seq++, e.data));
     }
   };
   recorder.onerror = async (e) => {
@@ -188,7 +199,7 @@ async function start({ streamId, recordingId, title, mode, includeMic, quality }
       data: { message: e?.error?.message || 'Recorder error' },
     });
     // 오류 시 세션을 확정·정리하고 SW가 상태(배지/세션/오프스크린)를 회수하도록 알린다.
-    if (session && !session.finalized) {
+    if (session === s && !s.finalized) {
       const meta = await stop();
       chrome.runtime.sendMessage({ target: TARGET.SW, type: MSG.AUTO_STOPPED, data: { meta } });
     }
@@ -197,7 +208,7 @@ async function start({ streamId, recordingId, title, mode, includeMic, quality }
   // 탭이 닫히거나 캡처가 해제되면 자동 종료·저장
   const guard = wantVideo ? tabStream.getVideoTracks()[0] : tabStream.getAudioTracks()[0];
   guard?.addEventListener('ended', async () => {
-    if (session && !session.finalized) {
+    if (session === s && !s.finalized) {
       const meta = await stop();
       chrome.runtime.sendMessage({ target: TARGET.SW, type: MSG.AUTO_STOPPED, data: { meta } });
     }
@@ -232,22 +243,15 @@ function startMeter(s, tracks) {
       // -60dB(0)~0dB(1) 로그 스케일 — 사람이 느끼는 크기와 맞춘다
       const v = Math.max(0, Math.min(1, (20 * Math.log10(rms || 1e-6) + 60) / 60));
       chrome.runtime
-        .sendMessage({ target: TARGET.UI, type: MSG.LEVEL, data: { v } })
+        .sendMessage({ target: TARGET.UI, type: MSG.LEVEL, data: { v, size: s.size } })
         .catch(() => {}); // 수신자(팝업) 없으면 무시
     }, 200);
   } catch {}
 }
 
-async function stop() {
-  if (!session || session.finalized) return null;
-  session.finalized = true;
-  const s = session;
-  if (s.pausedAt) {
-    s.pausedAccum += Date.now() - s.pausedAt; // 정지 상태에서 종료 시 마지막 구간 반영
-    s.pausedAt = null;
-  }
-
-  await new Promise((resolve) => {
+// 레코더를 멈추고 마지막 청크 이벤트까지 기다린다.
+function haltRecorder(s) {
+  return new Promise((resolve) => {
     if (s.recorder.state === 'inactive') return resolve();
     let timer;
     let settled = false;
@@ -265,7 +269,24 @@ async function stop() {
       finish();
     }
   });
+}
 
+function stop() {
+  if (!session || session.finalized) return stopping?.promise ?? Promise.resolve(null);
+  const s = session;
+  s.finalized = true;
+  const promise = finalize(s);
+  stopping = { recordingId: s.recordingId, promise };
+  return promise;
+}
+
+async function finalize(s) {
+  if (s.pausedAt) {
+    s.pausedAccum += Date.now() - s.pausedAt; // 정지 상태에서 종료 시 마지막 구간 반영
+    s.pausedAt = null;
+  }
+
+  await haltRecorder(s);
   await Promise.allSettled(s.pendingWrites); // 마지막 청크까지 저장 완료 보장
 
   const durationMs = Math.max(1000, Date.now() - s.startedAt - s.pausedAccum);
@@ -279,6 +300,27 @@ async function stop() {
   cleanup(s);
   session = null;
   return meta;
+}
+
+// 녹화 폐기 — 레코더를 멈추고, 이미 진행 중인 청크 쓰기가 끝난 뒤 메타와 청크를 모두 지운다.
+// (쓰기가 끝나기 전에 지우면 늦게 도착한 청크가 고아로 남는다.)
+async function discard() {
+  if (!session || session.finalized) {
+    // 탭이 닫혀 자동 저장이 이미 시작된 경우 — 저장이 끝나길 기다렸다가 그 녹화를 지운다.
+    if (stopping) {
+      await stopping.promise.catch(() => {});
+      await db.deleteRecording(stopping.recordingId);
+    }
+    return;
+  }
+  const s = session;
+  s.finalized = true;
+  await haltRecorder(s);
+  s.discarded = true;
+  await Promise.allSettled(s.pendingWrites);
+  cleanup(s);
+  session = null;
+  await db.deleteRecording(s.recordingId);
 }
 
 function cleanup(s) {

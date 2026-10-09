@@ -9,7 +9,7 @@
   window.__tabRecorderIndicator = true;
 
   const SW = 'service-worker';
-  const T = { STATE_CHANGED: 'STATE_CHANGED', GET_STATE: 'GET_STATE', STOP: 'STOP', PAUSE: 'PAUSE', RESUME: 'RESUME' };
+  const T = { STATE_CHANGED: 'STATE_CHANGED', GET_STATE: 'GET_STATE', STOP: 'STOP', PAUSE: 'PAUSE', RESUME: 'RESUME', DISCARD: 'DISCARD' };
 
   let host = null;
   let shadow = null;
@@ -56,6 +56,13 @@
         .stop{background:#211e19;color:#fff;}
         button:hover{filter:brightness(1.05);}
         .stop:hover{filter:brightness(1.25);}
+        .discard{background:none;color:#9b9488;padding:6px 8px;display:inline-flex;align-items:center;gap:5px;}
+        .discard svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+        .discard:hover{color:#a3282d;background:rgba(224,62,67,.08);}
+        .discard.arm{background:#e03e43;color:#fff;}
+        .discard.arm:hover{background:#c93338;color:#fff;}
+        .discard .dl{display:none;}
+        .discard.arm .dl{display:inline;}
       </style>
       <div class="pill">
         <span class="dot" id="dot"></span>
@@ -63,6 +70,9 @@
         <span class="lbl" id="lbl">REC</span>
         <button class="pause" id="pause">Pause</button>
         <button class="stop" id="stop">Save</button>
+        <button class="discard" id="discard" title="Discard this recording" aria-label="Discard this recording">
+          <svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg><span class="dl">Discard?</span>
+        </button>
       </div>`;
     (document.body || document.documentElement).appendChild(host);
     timerEl = shadow.getElementById('t');
@@ -76,6 +86,25 @@
     shadow.getElementById('stop').addEventListener('click', () => {
       chrome.runtime.sendMessage({ target: SW, type: T.STOP }).catch(() => {});
     });
+    // 폐기는 두 번 눌러야 실행 — 첫 클릭은 버튼을 "Discard?"로 바꾸고 3초 뒤 원래대로
+    const discardBtn = shadow.getElementById('discard');
+    let armTimer = null;
+    discardBtn.addEventListener('click', () => {
+      if (!discardBtn.classList.contains('arm')) {
+        discardBtn.classList.add('arm');
+        clearTimeout(armTimer);
+        armTimer = setTimeout(() => discardBtn.classList.remove('arm'), 3000);
+        return;
+      }
+      clearTimeout(armTimer);
+      discardBtn.classList.remove('arm');
+      chrome.runtime.sendMessage({ target: SW, type: T.DISCARD }).catch(() => {});
+    });
+    // 인디케이터가 숨겨질 때(녹화 종료) 무장 상태를 풀어, 다음 녹화를 한 번에 폐기하지 않게
+    ensureUI._disarm = () => {
+      clearTimeout(armTimer);
+      discardBtn.classList.remove('arm');
+    };
     enableDrag(shadow.querySelector('.pill'));
     restorePosition();
     ensureUI._dot = dot;
@@ -101,7 +130,7 @@
     let ox = 0;
     let oy = 0;
     pill.addEventListener('pointerdown', (e) => {
-      if (e.target.tagName === 'BUTTON') return; // 버튼 클릭은 드래그로 취급하지 않음
+      if (e.target.closest('button')) return; // 버튼(아이콘 포함) 클릭은 드래그로 취급하지 않음
       const rect = host.getBoundingClientRect();
       ox = rect.left;
       oy = rect.top;
@@ -156,6 +185,7 @@
       if (!session.paused) iv = setInterval(tick, 500);
     } else {
       clearInterval(iv);
+      ensureUI._disarm?.();
       if (host) host.style.display = 'none';
     }
   }

@@ -14,30 +14,65 @@
           Tab Recorder <span class="sub">Library</span>
         </div>
         <div class="top-tools">
-          <input id="search" class="search" type="search" placeholder="Search recordings" />
+          <label class="search-wrap">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+            <input id="search" class="search" type="search" placeholder="Search by title" aria-label="Search recordings" />
+            <kbd class="search-key" aria-hidden="true">/</kbd>
+          </label>
           <div class="usage" id="usage"></div>
         </div>
       </header>
 
+      <!-- Live recording (shown while a recording is in progress) -->
+      <section class="live" id="live" hidden>
+        <div class="live-lcd">
+          <span class="live-dot" id="liveDot"></span>
+          <span class="live-tc" id="liveTc">00:00</span>
+        </div>
+        <div class="live-info">
+          <div class="live-label" id="liveLabel">Recording now</div>
+          <div class="live-title" id="liveTitle"></div>
+        </div>
+        <div class="live-actions">
+          <button class="abtn" id="liveDiscard" type="button">Discard</button>
+          <button class="abtn dark" id="liveStop" type="button"><span class="stop-sq"></span>Stop &amp; save</button>
+        </div>
+      </section>
+
       <div class="controls">
-        <div class="filters" id="filters">
-          <button class="chip active" data-filter="all" type="button">All</button>
-          <button class="chip" data-filter="video" type="button">Screen</button>
-          <button class="chip" data-filter="audio" type="button">Audio</button>
+        <div class="filters" id="filters" role="tablist" aria-label="Filter recordings">
+          <button class="chip active" data-filter="all" type="button">All <span class="n" data-count="all"></span></button>
+          <button class="chip" data-filter="video" type="button">Screen <span class="n" data-count="video"></span></button>
+          <button class="chip" data-filter="audio" type="button">Audio <span class="n" data-count="audio"></span></button>
         </div>
         <div class="stats" id="stats"></div>
+        <div class="views" id="views" aria-label="Layout">
+          <button class="view-btn" data-view="grid" type="button" aria-label="Grid view" title="Grid view">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+          </button>
+          <button class="view-btn" data-view="list" type="button" aria-label="List view" title="List view">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+          </button>
+        </div>
       </div>
 
       <div class="bulkbar" id="bulkbar" hidden>
         <label class="selall"><input type="checkbox" id="selectAll" /> Select all</label>
         <span class="selcount" id="selCount">0 selected</span>
         <div class="bulk-actions">
-          <button class="abtn" id="bulkDownload" type="button" disabled>Download</button>
-          <button class="abtn del" id="bulkDelete" type="button" disabled>Delete</button>
+          <button class="abtn" id="bulkDownload" type="button">Download</button>
+          <button class="abtn" id="bulkShrink" type="button">Keep audio only</button>
+          <button class="abtn del" id="bulkDelete" type="button">Delete</button>
+          <button class="abtn ghost" id="bulkClear" type="button">Clear</button>
         </div>
       </div>
 
-      <div id="groups"></div>
+      <div id="groups" class="groups"></div>
+
+      <div id="noResults" class="no-results" hidden>
+        <p id="noResultsText"></p>
+        <button class="abtn" id="clearSearch" type="button">Clear search</button>
+      </div>
 
       <div id="empty" class="empty" hidden>
         <div class="empty-deck">
@@ -46,35 +81,67 @@
         </div>
         <h2>Make your first recording</h2>
         <ol class="empty-steps">
-          <li>Open the tab you want to record — a Google Meet call, for example</li>
+          <li>Open the tab you want to record, like a Google Meet call</li>
           <li>Click the Tab Recorder icon next to the address bar</li>
-          <li><b>Start recording</b> — finished recordings land here</li>
+          <li>Press <b>Start recording</b>. Finished recordings land here.</li>
         </ol>
       </div>
     </div>
 
-    <!-- Playback modal -->
+    <!-- Playback -->
     <div id="modal" class="modal" hidden>
       <div class="modal-bg" data-close></div>
-      <div class="modal-card">
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-head">
           <div class="modal-titles">
             <span id="modalTitle" class="modal-title"></span>
             <span id="modalMeta" class="modal-meta"></span>
           </div>
           <div class="modal-tools">
-            <div class="speed" id="speed" title="Playback speed">
-              <button data-rate="1" class="active" type="button">1×</button>
-              <button data-rate="1.5" type="button">1.5×</button>
-              <button data-rate="2" type="button">2×</button>
-            </div>
-            <button class="abtn" id="modalDownload" type="button">Download</button>
-            <button class="icon-btn" data-close type="button" aria-label="Close">✕</button>
+            <button class="abtn" id="modalDownload" type="button">
+              Download
+              <svg class="caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4"/></svg>
+            </button>
+            <button class="icon-btn" data-close type="button" aria-label="Close">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </button>
           </div>
         </div>
         <div id="player" class="player"></div>
+        <div class="transport">
+          <div class="skips">
+            <button class="skip" data-skip="-10" type="button" title="Back 10 seconds (J)">−10s</button>
+            <button class="skip" data-skip="10" type="button" title="Forward 10 seconds (L)">+10s</button>
+          </div>
+          <div class="speed" id="speed" title="Playback speed">
+            <button data-rate="1" type="button">1×</button>
+            <button data-rate="1.25" type="button">1.25×</button>
+            <button data-rate="1.5" type="button">1.5×</button>
+            <button data-rate="2" type="button">2×</button>
+          </div>
+          <div class="keys">
+            <kbd>Space</kbd> play/pause <kbd>←</kbd><kbd>→</kbd> 5s <kbd>J</kbd><kbd>L</kbd> 10s
+          </div>
+        </div>
       </div>
     </div>
+
+    <!-- Shared popover menu -->
+    <div id="menu" class="menu" role="menu" hidden></div>
+
+    <!-- Confirmation dialog -->
+    <dialog id="confirm" class="confirm">
+      <form method="dialog">
+        <h2 id="confirmTitle"></h2>
+        <p id="confirmBody"></p>
+        <div class="confirm-actions">
+          <button class="abtn" value="cancel" type="submit">Cancel</button>
+          <button class="abtn dark" id="confirmOk" value="ok" type="submit"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script type="module" src="library.js"></script>
   </body>

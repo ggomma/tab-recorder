@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tab Recorder",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Record any tab's screen and audio, tuned for Google Meet. Every recording stays on your computer — nothing is uploaded.",
   "permissions": [
     "tabCapture",

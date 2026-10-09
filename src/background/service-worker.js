@@ -100,8 +100,14 @@ async function handleSW(msg) {
       return withLock(() => pauseResume(true));
     case MSG.RESUME:
       return withLock(() => pauseResume(false));
+    case MSG.DISCARD:
+      return withLock(() => discardRecording());
     case MSG.AUTO_STOPPED:
-      await withLock(() => onFinished(msg.data?.meta, true));
+      await withLock(async () => {
+        // 자동 종료 통지가 락을 기다리는 사이 사용자가 폐기했다면 "저장됨" 알림을 띄우지 않는다.
+        if (!(await getSession())) return;
+        await onFinished(msg.data?.meta, true);
+      });
       return { ok: true };
     case MSG.RECORDING_ERROR:
       handleError(msg.data);
@@ -181,6 +187,25 @@ async function stopRecording() {
   }
   await onFinished(meta, false);
   return { ok: true, meta };
+}
+
+// 녹화 폐기 — 저장하지 않고 지금까지의 데이터를 지운다. 저장 알림은 띄우지 않는다.
+async function discardRecording() {
+  const session = await getSession();
+  if (!session) return { ok: false, error: 'No recording in progress.' };
+  let res = null;
+  try {
+    res = await chrome.runtime.sendMessage({ target: TARGET.OFFSCREEN, type: MSG.OFFSCREEN_DISCARD });
+  } catch {
+    /* 오프스크린이 이미 사라짐 */
+  }
+  await clearSession();
+  await setBadge(false);
+  await closeOffscreen();
+  if (!res?.ok) {
+    return { ok: false, error: "Recording stopped, but it couldn't be deleted. Delete it from the library." };
+  }
+  return { ok: true, discarded: session.recordingId };
 }
 
 async function pauseResume(pause) {

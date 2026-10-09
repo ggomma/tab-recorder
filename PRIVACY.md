@@ -1,6 +1,6 @@
 # Tab Recorder Privacy Policy
 
-Last updated: July 17, 2026
+Last updated: October 9, 2026
 
 Tab Recorder (the "extension") records the screen and audio of a browser tab
 to the user's own computer.
@@ -24,7 +24,7 @@ to the user's own computer.
 | `storage` | Saves recording preferences and the list of recordings locally |
 | `notifications` | Notifies the user when a recording has been saved |
 | `activeTab` | Uses the current tab's title as the recording title |
-| `scripting` | Shows an on-page recording timer in the tab being recorded, only after recording starts |
+| `scripting` | Shows an on-page recording timer (pause, save, discard) in the tab being recorded, only after recording starts |
 | Microphone (optional) | Included in recordings only when the user turns it on |
 
 ## User responsibility
